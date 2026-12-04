@@ -6,8 +6,7 @@ import random
  
 # SHARED GAME INFORMATION
 inventory = []
- 
- 
+
 # ==========================================
 # INTRODUCTION - COPY DAY 2 CODE
 # ==========================================
@@ -46,9 +45,6 @@ def introduction():
     print(f"\nWelcome {player_name}, you find yourself waking up in a dark and damp cell of a mysterious castle. ")
     print("You must find a way to escape!. ")
     print("Good Luck Adventurer! ")
-
-introduction()
-
 
 # ==========================================
 # CELL - COPY DAY 3/4 CODE
@@ -89,11 +85,6 @@ def cell():
             has_key = True
         else:
             print("You decide not to investigate anything")
-
-
-cell()
-
-
 
 # ==========================================
 # CORRIDOR - COPY DAY 3/4 CODE
@@ -162,10 +153,9 @@ def corridor():
 
     encounter(creature)
 
-corridor()
-# ==========================================
-# LIBRARY - NEW SCENE
-# ==========================================
+ # ==========================================
+ # LIBRARY - NEW SCENE
+ # ==========================================
 
 # def library():
 
@@ -205,8 +195,6 @@ def library():
         else:
             print("You choose not to investergate!")
 
-    
-library()
 # ==========================================
 # CASTLE GATE - NEW SCENE
 # ==========================================
@@ -242,8 +230,6 @@ def castle_gate():
             print("The gaurd leans in and whispers it breaths fire.")
         else:
             print("The gaurd stands firm refusing you to let you through")
-
-castle_gate()
 
 # ==========================================
 # MAIN GAME
