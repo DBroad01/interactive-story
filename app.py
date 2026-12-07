@@ -61,4 +61,24 @@ elif st.session_state.scene == "cell":
 
 #Corridor scene: use the SAME invertory as in cell.
 
+elif st.session_state.scene == "corridor":
+    st.subheader("The Corridor")
+    st.write("You enter a long, dark corridor,")
+    st.write("You notice an old wooden cabinet")
+ 
+    if st.button("Open the cabinet"):
+        if "Rusty Dagger" not in st.session_state.inventory:
+            st.session_state.inventory.append("Rusty Dagger")
+            st.session_state.result = "You found a Rusty Dagger!"
+            st.rerun()
+        else:
+            st.session_state.result = "The Cabinet is Empty"
+    if st.button("Leave the cabinet"):
+        st.session_state.result = "You decide to leave the cabinet alone!"
+ 
+    if st.session_state.result:
+            st.info(st.session_state.result)
+
+
+        
 
