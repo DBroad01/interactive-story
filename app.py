@@ -48,6 +48,7 @@ elif st.session_state.scene == "cell":
         if "Iron Key" not in st.session_state.inventory:
             st.session_state.inventory.append("Iron Key")
             st.session_state.result = "You have found a key."
+            st.rerun()
         else:
             st.session_state.result = "There is nothing else under the bed"
  
