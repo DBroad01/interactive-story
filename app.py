@@ -82,7 +82,7 @@ def show_result():
     message = st.session_state.result_message
     if kind == "item":
         st.success(f"NEW ITEM: {st.session_state.result_value}" )
-        st.wrtie(message)
+        st.write(message)
     elif kind == "success":
         st.success(message)
     else:
@@ -199,14 +199,105 @@ else:
                 if st.button("Leave the cabinet"):
                     set_result("story", "You decide to leave the cabinet alone")
                 # st.session_state.result = "You decide to leave the cabinet alone!"
-    else:
-        show_result()
-        show_continue_button()
+        else:
+            show_result()
+            show_continue_button()
             # if st.session_state.result:
             #         st.info(st.session_state.result)
 
 
+# ============================================================
+# ROOM 3 — Crypt
+# ============================================================
+ 
+#⚰️ The Crypt", "A metal object glints beside a stone coffin."
+#Give player the choice to investigate the stone
+    elif room == "crypt":
+        show_room("⚰️ The Crypt", "You stumble into a dimly lit room surrounded by dusty old coffins. A silver amulet glints beside a stone coffin, and you hear noises coming from behind you!")
+        if not st.session_state.action_complete:
+            left, right = st.columns(2)
+            with left:
+                if st.button("Investigate the metal object"):
+                    add_item("Silver Amulet")
+                    if "Rusty Dagger" in st.session_state.inventory:
+                        defense = "You block its swipe with your Rusty Dagger. The skeleton collapses into a pile of bones."
+                    else:
+                        defense = "You block its swipe with a loose coffin lid. The skeleton collapses into a pile of bones."
 
+                    set_result(
+                        "item",
+                        f"You pick up a harmless Silver Amulet. A skeleton 💀 is staggering towards you! {defense} You hurry toward the library.",
+                        "Silver Amulet",
+                    )
+            with right:
+                if st.button("Run away"):
+                    st.session_state.health -= 1
+                    set_result("story", "You sprint toward the library, but trip over a loose stone and lose 1 health. 💔")
+        else:
+            show_result()
+            show_continue_button()
+
+#Decide on the outcome of this
+#Do they?:
+#gain an item
+#lose health
+ 
+#Think about how it will be displayed
+#You could use Columns, Tabs, Containers etc
+ 
+ 
+# ============================================================
+# ROOM 4 — Library
+# ============================================================
+ 
+#📚 The Forgotten Library", "A strange green light shines from an old book."
+    
+    elif room == "library":
+        show_room(
+            "📚 The Forgotten Library",
+            "You shut the door behind you. A strange green light shines from an old book."
+        )
+
+        if not st.session_state.action_complete:
+            left, middle, right = st.columns(3)
+
+            with left:
+                if st.button("Read the glowing book"):
+                    add_item("Ancient Book")
+                    set_result(
+                        "item",
+                        "The book reveals a clue: the password to the castle gate is dragon.",
+                        "Ancient Book",
+                    )
+
+            with middle:
+                if st.button("Touch the green light"):
+                    st.session_state.health -= 1
+                    set_result(
+                        "story",
+                        "The light burns your hand. You lose 1 health.",
+                    )
+
+            with right:
+                if st.button("Leave the book alone"):
+                    set_result(
+                        "story",
+                        "You leave the strange book and prepare to move on.",
+                    )
+        else:
+            show_result()
+            show_continue_button()
+
+
+ 
+#Decide on the outcome of this
+#Do they?:
+#gain an item
+#lose health
+#gain insight into something else
+ 
+#Think about how it will be displayed
+#You could use Columns, Tabs, Containers etc
 
         
 
