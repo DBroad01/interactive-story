@@ -1,4 +1,13 @@
+import os
 import streamlit as st
+from dotenv import load_dotenv
+from google import genai
+
+if load_dotenv is not None:
+    load_dotenv()
+
+api_key = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key) if api_key is not None else None
 
 # ================================================================
 # 1. PAGE SETUP — SAME APPROACH AS THE FINAL APP
@@ -45,6 +54,47 @@ def continue_game():
 def get_current_room():
     """Use the room number to find the name of the current room."""
     return st.session_state.rooms[st.session_state.room_number]
+
+def generate_story(room, action, outcome, fallback):
+    """Ask Gemini to narrate an event, as in the final app."""
+    if client is None:
+        return fallback, "No API key found. Showing the fallback description."
+
+    inventory_text = ", ".join(st.session_state.inventory)
+
+    prompt =f"""
+You are the storyteller for a dark fantasy adventure game called Escape the Castle.
+
+Player: {st.session_state.player_name}
+Room: {room}
+Health: {st.session_state.health} / {st.session_state.max_health}
+Inventory: {inventory_text}
+ 
+Action: {action}
+Outcome: {outcome}
+ 
+Describe what happens in 30-50 words.
+ 
+Use second person.
+Use atmospheric dark fantasy language.
+Do not change the outcome.
+Do not change health or inventory.
+Do not introduce new choices.
+""" 
+    try:
+        interaction = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input=prompt,
+            generation_config={"thinking_level": "minimal"}
+        )
+        if interaction.output_text:
+            return interaction.output_text
+        return fallback
+    except Exception as error:
+        st.error(f"Gemini error: {error} ")
+        return fallback
+
+
 
 # ================================================================
 # 3. REUSABLE DISPLAY FUNCTIONS — KEEP EVERY ROOM CONSISTENT
@@ -147,7 +197,7 @@ else:
 #Cell scene: convert the terminal choices into buttons.
 
     if room == "cell":
-        show_room("The Cell", "You wake up in a dark castle cell. The iron creeks open. You can leave")
+        show_room("The Cell", "You wake up in a dark castle cell. The iron cell door creeks open. You can leave")
         show_continue_button("Leave The Cell")
         # st.subheader("The Cell")
         # st.write("You wake up in a dark castle cell.")
@@ -217,7 +267,7 @@ else:
         if not st.session_state.action_complete:
             left, right = st.columns(2)
             with left:
-                if st.button("Investigate the metal object"):
+                if st.button("Investigate the silver amulet"):
                     add_item("Silver Amulet")
                     if "Rusty Dagger" in st.session_state.inventory:
                         defense = "You block its swipe with your Rusty Dagger. The skeleton collapses into a pile of bones."
@@ -236,15 +286,6 @@ else:
         else:
             show_result()
             show_continue_button()
-
-#Decide on the outcome of this
-#Do they?:
-#gain an item
-#lose health
- 
-#Think about how it will be displayed
-#You could use Columns, Tabs, Containers etc
- 
  
 # ============================================================
 # ROOM 4 — Library
@@ -288,16 +329,32 @@ else:
             show_result()
             show_continue_button()
 
+# ================================================================
+# THE GUARD ROOM - GENERATE ENCOUNTER TEXT WITH AI
+# ================================================================
 
- 
-#Decide on the outcome of this
-#Do they?:
-#gain an item
-#lose health
-#gain insight into something else
- 
-#Think about how it will be displayed
-#You could use Columns, Tabs, Containers etc
+    elif room == "guard_room":
+        show_room(
+            "⚔️ The Guard Room",
+            'A ghostly knight blocks the doorway. "No prisoner leaves this castle."',
+        )
+        if not st.session_state.action_complete:
+            left, right = st.columns(2)
+            with left:
+                if st.button("⚔️ Fight the knight"):
+                    # IMPORTANT: Python fixes the result BEFORE AI is called.
+                    outcome = "The player defeats the knight and can  continue"
+                    story = generate_story("The Guard Room", "fight the ghostly knight", outcome, "You dodge the knight's sword. The armour crashes to the floor")
+                    set_result("success", story)
+                    st.rerun()
+            with right:
+                if st.button("🏃 Run past"):
+                    outcome = "The player escapes past the knight without injury"
+                    story = generate_story("The Guard Room", "run past the ghostly knight", outcome, "You sprint past the knight and escape through the doorway")
+                    set_result("success", story)
+                    st.rerun()    
 
-        
+        else:
+            show_result()
+            show_continue_button()    
 
