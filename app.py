@@ -362,31 +362,29 @@ else:
  
     elif room == "castle_gate":
             show_room("🌙 The Castle Gate", "You reach the iron gate. Freedom is beyond it." 
-                       "A Guard stands firmly in front and tells you his a man of his word, if you can guess the password he will let you through!")
+                       "A Guard stands firmly in front and tells you he's a man of his word, if you can guess the password he will let you through!")
             if not st.session_state.action_complete:
-                with st.form("castle_password_form"):
                     password_guess = st.text_input("What password do you give the guard?")
-                    submitted = st.form_submit_button("Submit password")
+                    if st.button("Submit password"):
 
-                if submitted:
-                    if password_guess.strip().lower() == "dragon":
-                        outcome = "The player presents the guard with the password"
-                        story = generate_story("The Castle Gate", "You give the guard your password", outcome, "The Guard steps aside.")
-                        set_result("success", story)
-                    else:
-                        st.warning("The guard shakes his head. That is not the password. Try again.")
+                        if password_guess.strip().lower() == "dragon":
+                            outcome = "The player presents the guard with the password"
+                            story = generate_story("The Castle Gate", "You give the guard your password", outcome, "The Guard steps aside.")
+                            set_result("success", story)
+                        else:
+                            st.warning("The guard shakes his head. That is not the password. Try again.")
 
-                left, right = st.columns(2)
-                with left:
-                    if st.button("Help"):
-                        outcome = "The guard gives a cryptic clue about a fire-breathing creature, but does not reveal the password."
-                        story = generate_story("The Castle Gate", "You ask the guard for help", outcome, "The guard leans in and whispers, 'It breathes fire.'")
-                        st.success(story)
-                with right:
-                    if st.button("Do Nothing"):
-                        outcome = "The player waits silently while the guard grows impatient."
-                        story = generate_story("The Castle Gate", "You stand in front of the guard", outcome, "The guard taps his foot impatiently.",)
-                        st.success(story)
+                    left, right = st.columns(2)
+                    with left:
+                        if st.button("Help"):
+                            outcome = "The guard gives a cryptic clue about a fire-breathing creature, but does not reveal the password."
+                            story = generate_story("The Castle Gate", "You ask the guard for help", outcome, "The guard leans in and whispers, 'It breathes fire.'")
+                            st.success(story)
+                    with right:
+                        if st.button("Do Nothing"):
+                            outcome = "The player waits silently while the guard grows impatient."
+                            story = generate_story("The Castle Gate", "You stand in front of the guard", outcome, "The guard taps his foot impatiently.",)
+                            st.success(story)
             
             else:
                 show_result()
