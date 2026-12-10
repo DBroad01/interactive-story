@@ -1,5 +1,6 @@
 import os
 import streamlit as st
+import random
 from dotenv import load_dotenv
 from google import genai
 
@@ -130,9 +131,14 @@ def show_result():
     """Show an appropriate message based on the saved result type."""
     kind = st.session_state.result_type
     message = st.session_state.result_message
+    value = st.session_state.result_value
     if kind == "item":
-        st.success(f"NEW ITEM: {st.session_state.result_value}" )
+        st.success(f"NEW ITEM: {value}" )
         st.write(message)
+    elif kind == "damage":
+        st.error(f"💔 DAMAGE: You lose {value} health.")
+    elif kind == "heal":
+        st.success(f"💚 HEALED: You recover {value} health.")
     elif kind == "success":
         st.success(message)
     else:
@@ -147,6 +153,47 @@ def add_item(item):
     """Avoid duplicate items when a button is clicked again."""
     if item not in st.session_state.inventory:
         st.session_state.inventory.append(item)
+
+def has_item(item):
+    return item in st.session_state.inventory
+
+def remove_item(item):
+    if has_item(item):
+        st.session_state.inventory.remove(item)
+
+def take_damage(amount):
+    st.session_state.health = max(0, st.session_state.health - amount)
+
+def heal_player(amount):
+    old_health = st.session_state.health
+    st.session_state.health = min(st.session_state.max_health, st.session_state.health + amount)
+    # RETURN how much the player actually recovered, not how much we offered.
+    return st.session_state.health - old_health
+
+# ================================================================
+# GAME MECHANICS 
+# ================================================================
+def roll_dice(maxNumber):
+    return random.randint(1, maxNumber)
+
+def chance_encounter(button_text, room, action, success_number, success_outcome, success_fallback, failure_outcome, failure_fallback, damage, bonus_item = ""):
+    if st.button(button_text):
+        roll = roll_dice(6)
+        # BONUS: the Rusty Dagger helps against the knight, like Rope at the river.
+        if bonus_item != "" and has_item(bonus_item):
+            roll += 2
+
+        # Python (not AI) decides whether the player succeeds.
+        if roll >= success_number:
+            story = generate_story(room, action, success_outcome, success_fallback)
+            set_result("success", story)
+        else:
+            take_damage(damage)
+            story = generate_story(room, action, failure_outcome, failure_fallback)
+            set_result("damage", story, damage)
+
+        st.rerun()
+
 
 # ================================================================
 # 4. START SCREEN — NAME INPUT FROM DAY 1
@@ -167,8 +214,15 @@ else:
     show_player_info()
     room = get_current_room()
 
+#Game-over check: if health is zero, stop the game.
+    if st.session_state.health <= 0:
+        show_room("💀 Game Over", "Your strength gives out. The castle has claimed another victim.")
+        st.error("You did not escape the castle")
+        if st.button("🔄 Try Again"):
+            restart_game()
+        st.stop()
 # ============================================================
-# ROOM 1 — CELL (MODEL SIMPLE CONTINUE NAVIGATION)
+# ROOM 1 — CELL
 # ============================================================
 #Cell scene: convert the terminal choices into buttons.
 
@@ -236,19 +290,28 @@ else:
         if not st.session_state.action_complete:
             left, right = st.columns(2)
             with left:
-                if st.button("Investigate the metal object"):
-                    outcome = "The player finds and takes a Rusty Shield. A skeleton attacks;" "the player blocks its strike with the shield, defeats it, and escapes " "the crypt toward the library."
-                    story = generate_story("The Crypt", "You investigate the glinting metal object", outcome, "You take the rusty shield. A skeleton lunges at you and you block its strike defeat it and hurry toward the library.")
-                    add_item("Rusty Shield")
-                    set_result("success", story)
-                    st.rerun()
-            with right:
-                if st.button("Run away"):
-                    outcome = "The player is spooked by the skeleton and trys to escape but unavoidably trips and hurts there knee on a stone path way but gets up and runs away"
-                    story = generate_story("The Crypt", "You run away from the skeleton", outcome, "You hurt yourself, but don't have time to dwell on it as you but you get up and run away.",)
-                    st.session_state.health -= 1
-                    set_result("success", story)
-                    st.rerun()
+                if st.button("Investigate"):
+                    roll = roll_dice(6)
+                    if roll >= 3:
+                        add_item("Iron Key")
+                        story = generate_story(
+                            "The Crypt", "investigate the object beside a coffin",
+                            "The player safely finds an Iron Key.",
+                            "You carefully lift a heavy iron key from the stone floor."
+                    )
+                        set_result("item", story, "Iron Key")
+                       
+                    else:
+                        take_damage(1)
+                        story = generate_story(
+                            "The Crypt",
+                            "investigate the object beside a coffin",
+                            "A skeletal hand attacks the player who loses 1 health",
+                            "A skeletal hand bursts from the coffin and claws your arm!"
+                            )
+                        set_result("damage", story, 1)
+                        st.rerun()
+                    
         else:
             show_result()
             show_continue_button()
@@ -260,37 +323,55 @@ else:
 #📚 The Forgotten Library", "A strange green light shines from an old book."
     
     elif room == "library":
-        show_room(
-            "📚 The Forgotten Library",
-            "You managed to escape and shut the door behind you. You turn around and see a strange green light shining from an old book.")
-
+         #3-6: heal up to the maximum; 1-2: lose one health.
+        show_room("📚 The Forgotten Library", "A strange green book glows on a shelf.")
         if not st.session_state.action_complete:
-            left, middle, right = st.columns(3)
-
+            left, right = st.columns(2)
             with left:
-                if st.button("Read the glowing book"):
-                    outcome = ("The player carefully reads the book they see the word dragon illiuminating from inside")
-                    story = generate_story(
-                        "The Library", "You walk over to the glowing book", outcome, "The glowing pages reveal the word dragon. You tear out the page and put it in your pocket.",)
-                    add_item("Password -'dragon'")
-                    set_result("success", story)
-                    st.rerun()
-            with middle:
-                if st.button("Touch the green light"):
-                    outcome = "Player rushes to the book and accidently touches the green light resulting in a burn"
-                    story = generate_story("The Library", "You run over to the book out of curiousity", outcome, "You scream in pain as you drop the book.")
-                    st.session_state.health -= 1
-                    set_result("success", story)
-                    st.rerun()
+                if st.button("📖 Read the book"):
+                    roll = roll_dice(6)
+                    if roll >=3:
+                        healed = heal_player(5)
+                        if healed > 0:
+                            story = generate_story(
+                                "The Forgotten Library",
+                                "read the glowing book",
+                                "the book fully heals the player",
+                                "Warm light flows from the pages and your injuries heal"
+                                )
+                            set_result("heal", story, healed)
+                        else:
+                             story = generate_story(
+                                    "The Forgotten Library",
+                                    "read the glowing book",
+                                    "The player is at full health so nothing changes",
+                                    "The book glows but your health is already full",
+                                                            )
+                             set_result("heal", story, healed)
+                    else:
+                        take_damage(1)
+                        story = generate_story(  
+                            "The Forgotten Library",
+                            "read the glowing book",
+                            "The cursed book causes the player to lose 1 health.",
+                            "The writing twists across the page. Sharp pain hits you."
+                        )
+                        set_result("damage", story , 1)
+                        st.rerun()
+ 
             with right:
-                if st.button("Leave the book alone"):
-                    outcome = "The player leaves the book alone"
-                    story = generate_story("The Library", "You find the book floating in the air", outcome, "You walk away out of suspicion and you leave the library." )
-                    set_result("success", story)
+                if st.button("🚪 Leave it alone"):
+                    story = generate_story(
+                        "The Forgotten Library",
+                        "leave the book alone",
+                        "The player leaves the book and continues safely",
+                        "You decide not to touch the strange book"
+                     )
+                    set_result("story", story)
                     st.rerun()
         else:
             show_result()
-            show_continue_button()
+            show_continue_button()    
             
             
 
@@ -306,18 +387,17 @@ else:
         if not st.session_state.action_complete:
             left, right = st.columns(2)
             with left:
-                if st.button("⚔️ Fight the knight"):
-                    # IMPORTANT: Python fixes the result BEFORE AI is called.
-                    outcome = "The player defeats the knight and can  continue"
-                    story = generate_story("The Guard Room", "fight the ghostly knight", outcome, "You dodge the knight's sword. The armour crashes to the floor")
-                    set_result("success", story,)
-                    st.rerun()
+                chance_encounter(
+                    "⚔️ Fight the knight",  "The Guard Room", "Fight the knight", 4, "The player defeats the knight and can continnue", "You dodge the knights sword and strike back. The armour crashes down", "The player escapes the fight but loses 2 health", "The Knight strikes you before you can escape", 2, "Rusty Dagger")
             with right:
-                if st.button("🏃 Run past"):
-                    outcome = "The player escapes past the knight without injury"
-                    story = generate_story("The Guard Room", "run past the ghostly knight", outcome, "You sprint past the knight and escape through the doorway")
-                    set_result("success", story)
-                    st.rerun()    
+                chance_encounter("🏃 Run past", "The Guard Room", "run past the ghostly knight",
+                    4,
+                    "The player runs past the knight successfully.",
+                    "You sprint past the knight and escape through the doorway.",
+                    "The player escapes but loses 1 health while running.",
+                    "You escape, but the knight's blade catches you as you run.",
+                    1
+                )
 
         else:
             show_result()
@@ -361,37 +441,49 @@ else:
     #You reach the iron gate. Freedom is beyond it.
  
     elif room == "castle_gate":
-            show_room("🌙 The Castle Gate", "You reach the iron gate. Freedom is beyond it." 
-                       "A Guard stands firmly in front and tells you he's a man of his word, if you can guess the password he will let you through!")
+        show_room("🌙 The Castle Gate", "You reach the huge iron gate. The forest lies beyond.")
+        if has_item("Iron Key"):
+            st.success("🔑 You have the Iron Key.")
             if not st.session_state.action_complete:
-                    password_guess = st.text_input("What password do you give the guard?")
-                    if st.button("Submit password"):
-
-                        if password_guess.strip().lower() == "dragon":
-                            outcome = "The player presents the guard with the password"
-                            story = generate_story("The Castle Gate", "You give the guard your password", outcome, "The Guard steps aside.")
-                            set_result("success", story)
-                        else:
-                            st.warning("The guard shakes his head. That is not the password. Try again.")
-
-                    left, right = st.columns(2)
-                    with left:
-                        if st.button("Help"):
-                            outcome = "The guard gives a cryptic clue about a fire-breathing creature, but does not reveal the password."
-                            story = generate_story("The Castle Gate", "You ask the guard for help", outcome, "The guard leans in and whispers, 'It breathes fire.'")
-                            st.success(story)
-                    with right:
-                        if st.button("Do Nothing"):
-                            outcome = "The player waits silently while the guard grows impatient."
-                            story = generate_story("The Castle Gate", "You stand in front of the guard", outcome, "The guard taps his foot impatiently.",)
-                            st.success(story)
-            
+                if st.button("🔑 Unlock the gate"):
+                    story = generate_story(
+                        "The Castle Gate", "unlock the castle gate with the Iron Key",
+                        "The key works. The player escapes the castle.",
+                        "The iron gate swings open and you step into the forest."
+                    )
+                    set_result("success", story)
+                    st.rerun()
             else:
                 show_result()
+                st.balloons()
                 st.header("🏆 YOU ESCAPED THE CASTLE!")
-                st.balloons()
-       
-            st.divider()
-            if st.button("🔄 Play Again"):
-                st.balloons()
-                restart_game()
+        else:
+            st.warning("🔒 The gate is locked. You must climb through an opening in the wall.")
+            if not st.session_state.action_complete:
+                chance_encounter(
+                    "🧗 Climb through the opening", "The Castle Gate",
+                    "climb through a dangerous opening in the ruined wall",
+                    4,
+                    "The player climbs through the wall and escapes the castle.",
+                    "You squeeze through the ruined wall and land outside.",
+                    "The player slips, loses 1 health, and does NOT escape.",
+                    "You slip and crash painfully against the stone wall.",
+                    1
+                )
+            else:
+                show_result()
+                if st.session_state.result_type == "success":
+                    st.balloons()
+                    st.header("🏆 YOU ESCAPED THE CASTLE!")
+                elif st.session_state.health > 0:
+                    if st.button("🧗 Try Again"):
+                        # [NEW] Reset only the current action — stay at the gate.
+                        st.session_state.action_complete = False
+                        st.session_state.result_type = ""
+                        st.session_state.result_message = ""
+                        st.session_state.result_value = ""
+                        st.rerun()
+ 
+        st.divider()
+        if st.button("🔄 Play Again"):
+            restart_game()
