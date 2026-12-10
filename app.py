@@ -234,12 +234,12 @@ else:
                 if st.button("Try the door"):
                     outcome = "The Player trys the door handle but it is locked!"
                     story = generate_story("The Cell", "You walk over to the door", outcome, "You turn to look for something else!")
-                    st.success(story)
+                    st.warning(story)
             with middle:
                 if st.button("Look at the window"):
                     outcome = "The player looks at the window but notices its too small to fit through"
                     story = generate_story("The Cell", "You walk over to the window", outcome, "It's too small to fit through")
-                    st.success(story)
+                    st.warning(story)
             with right:
                 if st.button("Check the metal bed"):
                     outcome = "The player checks the bed and finds a rusty key"
@@ -264,11 +264,26 @@ else:
             left, right = st.columns(2)
             with left:
                 if st.button("Open the cabinet"):
-                    outcome = "The player opens the cabinet, in the corner of the cabinet they spot a rusty sword"
-                    story = generate_story("Corridor", "You leave the cell behind and walk into a dark dingy corridor, ahead you spot a old wooden cabinet", outcome, "You take the sword and continue.")
-                    add_item("Rusty Dagger")
-                    set_result("success", story)
-                    st.rerun()
+                    roll = roll_dice(6)
+                    if roll >= 3:
+                        outcome = "The player searches the cabinet and finds a Rusty Dagger."
+                        story = generate_story(
+                            "The Corridor",
+                            "search the old wooden cabinet",
+                            outcome,
+                            "Behind a stack of moldy cloth, you uncover a Rusty Dagger."
+                        )
+                        add_item("Rusty Dagger")
+                        set_result("item", story, "Rusty Dagger")
+                    else:
+                        outcome = "The player searches the cabinet but finds no weapon."
+                        story = generate_story(
+                            "The Corridor",
+                            "search the old wooden cabinet",
+                            outcome,
+                            "The cabinet creaks open, but it contains only dust and scraps."
+                        )
+                        set_result("success", story)
             with right:
                 if st.button("Leave the cabinet"):
                     outcome = "The player doesnt pay the cabinet any attention"
@@ -416,16 +431,31 @@ else:
                 left, right = st.columns(2)
                 with left:
                     if st.button("Inspect the bottle"):
-                        outcome = "The player picks up the bottle with the red liquid from the abandoned belongings and finds it is a health potion"
-                        story = generate_story("The Dungeon", "You walk over to the abandoned belongings", outcome, "You put the bottle in your inventory")
-                        add_item("Health Potion")
-                        set_result("success", story,)
-                        st.rerun()
+                        roll = roll_dice(6)
+                        if roll >= 3:
+                            outcome = "The player finds a Health Potion among the abandoned belongings and adds it to their inventory."
+                            add_item("Health Potion")
+                            story = generate_story(
+                                "The Dungeon",
+                                "inspect the bottle among the abandoned belongings",
+                                outcome,
+                                "You lift the bottle from the dust and tuck the Health Potion away."
+                            )
+                            set_result("item", story, "Health Potion")
+                        else:
+                            outcome = "The player picks up the bottle, stumbles, and smashes the potion on the stone floor without getting hurt."
+                            story = generate_story(
+                                "The Dungeon",
+                                "inspect the bottle among the abandoned belongings",
+                                outcome,
+                                "You stumble as you lift the bottle. It shatters across the stone floor, but you are unhurt."
+                            )
+                            set_result("story", story)
                 with right:
                     if st.button("Leave"):
                         outcome = "The player leaves the bottle alone and leaves the room"
                         story = generate_story("The Dungeon", "You walk past the belongings", outcome, "Your hesitant about the bottle as your unsure what is inside")
-                        set_result("success", story,)
+                        set_result("success", story)
                         st.rerun()
 
                
