@@ -173,8 +173,30 @@ else:
 #Cell scene: convert the terminal choices into buttons.
 
     if room == "cell":
-        show_room("The Cell", "You wake up in a dark castle cell. The iron cell door creek's open. You can leave")
-        show_continue_button("Leave The Cell")
+        show_room("The Cell", "You wake up in a dark castle cell unsure of how you got here. You look around and see a metal bed, a window and the cell door. ")
+        if not st.session_state.action_complete:
+            left, middle, right = st.columns(3)
+            with left:
+                if st.button("Try the door"):
+                    outcome = "The Player trys the door handle but it is locked!"
+                    story = generate_story("The Cell", "You walk over to the door", outcome, "You turn to look for something else!")
+                    st.success(story)
+            with middle:
+                if st.button("Look at the window"):
+                    outcome = "The player looks at the window but notices its too small to fit through"
+                    story = generate_story("The Cell", "You walk over to the window", outcome, "It's too small to fit through")
+                    st.success(story)
+            with right:
+                if st.button("Check the metal bed"):
+                    outcome = "The player checks the bed and finds a rusty key"
+                    story = generate_story("The Cell", "You sit on the bed and notice something digging into you", outcome, "You found the key, you can now leave!")
+                    add_item("Rusty Key")
+                    set_result("success", story)
+                    st.rerun()
+
+        else:
+            show_result()
+            show_continue_button()
 
 
 # ============================================================
@@ -342,23 +364,29 @@ else:
             show_room("🌙 The Castle Gate", "You reach the iron gate. Freedom is beyond it." 
                        "A Guard stands firmly in front and tells you his a man of his word, if you can guess the password he will let you through!")
             if not st.session_state.action_complete:
-                left, middle, right = st.columns(3)
-                with left:
-                    if st.button("Dragon"):
-                        outcome = "The player presents the guard with the word dragon"
-                        story = generate_story("The Castle Gate", "You look at the guard", outcome, "The Guard steps aside.")
+                with st.form("castle_password_form"):
+                    password_guess = st.text_input("What password do you give the guard?")
+                    submitted = st.form_submit_button("Submit password")
+
+                if submitted:
+                    if password_guess.strip().lower() == "dragon":
+                        outcome = "The player presents the guard with the password"
+                        story = generate_story("The Castle Gate", "You give the guard your password", outcome, "The Guard steps aside.")
                         set_result("success", story)
-                        st.rerun()
-                with middle:
+                    else:
+                        st.warning("The guard shakes his head. That is not the password. Try again.")
+
+                left, right = st.columns(2)
+                with left:
                     if st.button("Help"):
                         outcome = "The guard gives a cryptic clue about a fire-breathing creature, but does not reveal the password."
                         story = generate_story("The Castle Gate", "You ask the guard for help", outcome, "The guard leans in and whispers, 'It breathes fire.'")
-                        st.write(story)
+                        st.success(story)
                 with right:
                     if st.button("Do Nothing"):
                         outcome = "The player waits silently while the guard grows impatient."
                         story = generate_story("The Castle Gate", "You stand in front of the guard", outcome, "The guard taps his foot impatiently.",)
-                        st.write(story)
+                        st.success(story)
             
             else:
                 show_result()
